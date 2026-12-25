@@ -1,0 +1,41 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 解壓 StudyPlan 專案
+        run: |
+          test -f StudyPlan.zip || {
+            echo "::error::找不到 StudyPlan.zip"
+            exit 1
+          }
+          rm -rf app build.gradle settings.gradle
+          unzip -o StudyPlan.zip -x ".github/*"
+
+      - name: 設定 Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: 設定 Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: 建置 APK
+        run: gradle assembleDebug
+
+      - name: 上傳 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: StudyPlan-v3.3-APK
+          path: app/build/outputs/apk/debug/*.apk
